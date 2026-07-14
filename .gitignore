@@ -1,0 +1,26 @@
+# Python Cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Model Weights (Exceeds GitHub's 100MB limit)
+tts/weights/
+
+# Cache Database
+tts_cache.db
+
+# Generated Audio Files
+tts/audio_samples/
+examples/*.wav
+review_packets/audio_samples/
+
+# Local Environments
+.venv/
+venv/
+env/
+.env
+
+# Editor Settings
+.vscode/
+.idea/

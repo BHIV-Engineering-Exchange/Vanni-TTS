@@ -1,0 +1,17 @@
+version: "3.8"
+
+services:
+  vaani-sentinel:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile
+    container_name: vaani-sentinel-v1
+    ports:
+      - "8008:8008"
+    environment:
+      - VAANI_API_KEY=${VAANI_API_KEY:-}
+      - COQUI_TOS_AGREED=1
+    volumes:
+      - ../tts/weights:/app/tts/weights
+      - ../tts/audio_samples:/app/tts/audio_samples
+    restart: unless-stopped

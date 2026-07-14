@@ -1,0 +1,8 @@
+setup.py
+vaani_sdk/__init__.py
+vaani_sdk/client.py
+vaani_sdk.egg-info/PKG-INFO
+vaani_sdk.egg-info/SOURCES.txt
+vaani_sdk.egg-info/dependency_links.txt
+vaani_sdk.egg-info/requires.txt
+vaani_sdk.egg-info/top_level.txt

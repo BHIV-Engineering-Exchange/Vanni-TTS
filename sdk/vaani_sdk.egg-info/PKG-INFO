@@ -1,0 +1,9 @@
+Metadata-Version: 2.4
+Name: vaani-sdk
+Version: 1.0.0
+Summary: Canonical Python Client SDK for the Vaani Voice Platform
+Requires-Python: >=3.8
+Requires-Dist: httpx>=0.20.0
+Dynamic: requires-dist
+Dynamic: requires-python
+Dynamic: summary
