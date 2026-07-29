@@ -1,26 +1,26 @@
 VAANI V1 LATENCY BENCHMARK RESULT
-Timestamp: Tue Jul 14 10:25:29 2026
+Timestamp: Wed Jul 29 19:04:09 2026
 Device: cpu (cpu)
 Active Engines: {'xtts_v2': False, 'kokoro_onnx': True, 'pyttsx3': True}
 --------------------------------------------------
 Case: Short
   Text: Hello, how are you?
   Length: 19 chars
-  Fresh Latency: 6.0192s
-  Cached Latency: 0.5333s
-  Audio Output Size: 613420 bytes
+  Fresh Latency: 7.1168s
+  Cached Latency: 0.6630s
+  Audio Output Size: 619564 bytes
 --------------------------------------------------
 Case: Medium
   Text: This is the sovereign BHIV Voice Platform version 1.0, running fully offline on local resources.
   Length: 96 chars
-  Fresh Latency: 7.8254s
-  Cached Latency: 0.5113s
+  Fresh Latency: 9.3087s
+  Cached Latency: 0.7087s
   Audio Output Size: 872492 bytes
 --------------------------------------------------
 Case: Long
   Text: Education is the passport to the future, for tomorrow belongs to those who prepare for it today. By studying hard and applying native artificial intelligence capabilities, we can achieve true sovereignty.
   Length: 204 chars
-  Fresh Latency: 9.8619s
-  Cached Latency: 0.5481s
-  Audio Output Size: 1126444 bytes
+  Fresh Latency: 12.0290s
+  Cached Latency: 0.5974s
+  Audio Output Size: 1119276 bytes
 --------------------------------------------------
