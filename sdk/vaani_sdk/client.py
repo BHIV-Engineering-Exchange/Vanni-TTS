@@ -34,7 +34,7 @@ class VaaniAsyncClient:
 
     def __init__(
         self,
-        base_url: str = "http://localhost:8008",
+        base_url: str = "http://localhost:8016",
         api_key: Optional[str] = None,
         timeout: float = 20.0,
         max_retries: int = 3
@@ -151,7 +151,7 @@ class VaaniClient:
 
     def __init__(
         self,
-        base_url: str = "http://localhost:8008",
+        base_url: str = "http://localhost:8016",
         api_key: Optional[str] = None,
         timeout: float = 20.0,
         max_retries: int = 3

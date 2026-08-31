@@ -16,7 +16,7 @@ def main():
     print("=" * 60)
     
     # 1. Connect to Vaani Sovereign Gateway
-    client = VaaniClient(base_url="http://localhost:8008")
+    client = VaaniClient(base_url="http://localhost:8016")
     
     # 2. Check engine health
     health = client.check_health()

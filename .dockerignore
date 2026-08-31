@@ -1,0 +1,39 @@
+# Python bytecode and caches
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Git and CI/CD
+.git/
+.github/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment files
+.env
+.env.*
+
+# Generated audio outputs and cache databases
+tts_cache.db
+tts/audio_samples/
+examples/*.wav
+review_packets/audio_samples/
+*.wav
+!tts/voice_samples/reference.wav
+!hias_companion/hias_voice_companion_demo.wav
+
+# Large model weights (mounted as persistent volume in production)
+tts/weights/
+
+# IDE and Editor directories
+.vscode/
+.idea/
+
+# Tar archives and scratch files
+*.tar.gz
+*.log

@@ -260,5 +260,8 @@ async def stt_transcribe():
 
 if __name__ == "__main__":
     import uvicorn
-    # Defaulting to 8008 to replace the v0 engine
-    uvicorn.run(app, host="0.0.0.0", port=8008)
+    host = os.getenv("HOST", "0.0.0.0")
+    port = int(os.getenv("PORT", "8016"))
+    uvicorn.run(app, host=host, port=port)
+
+

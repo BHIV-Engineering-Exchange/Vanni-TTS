@@ -1,0 +1,50 @@
+# ============================================================
+# BHIV Vaani Sovereign Voice Platform — Production Compose Template
+#
+# IMG_TAG is replaced at deploy time with the 7-char Git commit SHA.
+# Do not run this file directly — it is compiled by the CI/CD pipeline.
+# No .env file required — all defaults are self-contained.
+# ============================================================
+
+services:
+  vaani-sentinel:
+    image: bhiv/vaani-sentinel:IMG_TAG
+    container_name: bhiv_vaani_sentinel
+    restart: unless-stopped
+    ports:
+      - "8016:8016"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8016
+      - VAANI_API_KEY=${VAANI_API_KEY:-}
+      - COQUI_TOS_AGREED=1
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - vaani_weights:/app/tts/weights
+      - vaani_audio_samples:/app/tts/audio_samples
+      - vaani_model_cache:/root/.local/share/tts
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8016/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - vaani_network
+
+volumes:
+  vaani_weights:
+    driver: local
+  vaani_audio_samples:
+    driver: local
+  vaani_model_cache:
+    driver: local
+
+networks:
+  vaani_network:
+    driver: bridge

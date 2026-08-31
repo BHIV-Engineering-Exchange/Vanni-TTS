@@ -15,7 +15,7 @@ def main():
     print("      MITRA TRANSLATION PIPELINE VOICE INTEGRATION DEMONSTRATION")
     print("=" * 60)
     
-    client = VaaniClient(base_url="http://localhost:8008")
+    client = VaaniClient(base_url="http://localhost:8016")
     
     # Mitra translation output prompt
     mitra_prompt = "Mitra multilingual pipeline audio generation test."

@@ -16,7 +16,7 @@ async def main():
     print("      UNIGURU ASYNC VOICE PLATFORM INTEGRATION DEMONSTRATION")
     print("=" * 60)
     
-    async_client = VaaniAsyncClient(base_url="http://localhost:8008")
+    async_client = VaaniAsyncClient(base_url="http://localhost:8016")
     
     # UniGuru tutoring response in Hindi
     tutoring_prompt = "Namaste! Main aapka vyaktigat shikshak hoon. Aaj hum ganit ke mool siddhant samjhenge."

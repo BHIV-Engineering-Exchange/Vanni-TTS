@@ -8,7 +8,7 @@ from sdk.vaani_sdk import VaaniClient
 
 def generate_samples():
     print("Initializing Vaani Client SDK...")
-    client = VaaniClient(base_url="http://localhost:8008")
+    client = VaaniClient(base_url="http://localhost:8016")
     
     samples = [
         ("greeting", "Welcome to the sovereign voice platform of the Blackhole Infiverse. We are now running fully offline.", "en"),

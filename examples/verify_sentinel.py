@@ -9,7 +9,7 @@ from sdk.vaani_sdk import VaaniClient, VaaniError
 
 def main():
     print("Initializing Vaani Client SDK...")
-    client = VaaniClient(base_url="http://localhost:8008")
+    client = VaaniClient(base_url="http://localhost:8016")
     
     print("\n1. Testing health endpoint...")
     try:
