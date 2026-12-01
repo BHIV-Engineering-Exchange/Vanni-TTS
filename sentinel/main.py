@@ -5,6 +5,7 @@ sentinel/main.py — FastAPI Application Gateway for Vaani V1 Platform.
 import os
 import sys
 import time
+import asyncio
 import logging
 from typing import Optional, List
 from fastapi import FastAPI, HTTPException, Header, Response, Depends, status
@@ -14,7 +15,7 @@ from pydantic import BaseModel, Field
 # Ensure sibling packages can be imported
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from tts.engine import get_engine, generate_voice
+from tts.engine import get_engine, generate_voice, UNSUPPORTED_LANGUAGE_PREFIX
 from sentinel.cache import VaaniCache
 
 # Initialize persistent cache
@@ -146,9 +147,10 @@ async def tts_synthesize(request: TTSRequest):
     if cached_exists:
         logger.info(f"[CACHE HIT] Returning cached audio from disk: {output_path}")
     else:
-        # 2. Cache miss — invoke tiered offline engine
+        # 2. Cache miss — invoke tiered offline engine in worker thread
         start_time = time.time()
-        output_path, error = generate_voice(
+        output_path, error = await asyncio.to_thread(
+            generate_voice,
             text=request.text,
             language=request.language,
             voice_profile=request.voice_profile
@@ -157,6 +159,11 @@ async def tts_synthesize(request: TTSRequest):
         
         if error or not output_path:
             logger.error(f"TTS Synthesis failed: {error}")
+            if error and error.startswith(UNSUPPORTED_LANGUAGE_PREFIX):
+                raise HTTPException(
+                    status_code=422,
+                    detail=error
+                )
             raise HTTPException(
                 status_code=500,
                 detail=f"Synthesis failed: {error}"
@@ -235,10 +242,10 @@ async def get_voices():
 )
 async def get_languages():
     """
-    Lists supported languages.
+    Lists supported languages based on currently available providers.
     """
-    supported_langs = ["en", "hi", "ar", "es", "fr", "ja"]
-    return LanguagesResponse(languages=supported_langs)
+    available_langs = get_engine().get_available_languages()
+    return LanguagesResponse(languages=available_langs)
 
 # ──────────────────────────────────────────────────────────────
 # Speech-To-Text Placeholder Endpoint (Future-ready)

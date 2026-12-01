@@ -8,11 +8,14 @@ Provides a tiered local inference engine:
 """
 
 import os
+import wave
 import torch
 import uuid
 import logging
 import soundfile as sf
-from typing import Tuple, Optional
+from typing import Tuple, Optional, List
+
+UNSUPPORTED_LANGUAGE_PREFIX = "Unsupported language"
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -168,7 +171,7 @@ class VaaniVoiceEngine:
                         language=lang,
                         file_path=output_path
                     )
-                    return output_path, None
+                    return _finalize_wav_output(output_path)
             except Exception as e:
                 logger.error(f"Tier 1 (XTTS v2) failed: {e}. Falling back to next tier.")
 
@@ -193,7 +196,7 @@ class VaaniVoiceEngine:
                     lang=kokoro_lang
                 )
                 sf.write(output_path, samples, sample_rate)
-                return output_path, None
+                return _finalize_wav_output(output_path)
             except Exception as e:
                 logger.error(f"Tier 2 (Kokoro ONNX) failed: {e}. Falling back to pyttsx3.")
 
@@ -230,7 +233,7 @@ class VaaniVoiceEngine:
                     waveform = output.squeeze().cpu().numpy()
                     sample_rate = model.config.sampling_rate
                     sf.write(output_path, waveform, sample_rate)
-                    return output_path, None
+                    return _finalize_wav_output(output_path)
             except Exception as e:
                 logger.error(f"Tier 2.5 (MMS-TTS) failed: {e}. Falling back to next tier.")
 
@@ -247,17 +250,19 @@ class VaaniVoiceEngine:
                 engine = pyttsx3.init()
                 
                 # Attempt to configure language if supported
-                voices = engine.getProperty("voices")
+                target_lang = _normalize_lang_code(lang)
+                voices = engine.getProperty("voices") or []
                 selected_voice = None
                 for voice in voices:
-                    if lang in voice.languages or any(lang in l.lower() for l in voice.languages):
+                    if _voice_matches_language(getattr(voice, "languages", []), target_lang):
                         selected_voice = voice.id
                         break
-                if not selected_voice and voices:
-                    selected_voice = voices[0].id
-                
-                if selected_voice:
-                    engine.setProperty("voice", selected_voice)
+
+                if not selected_voice:
+                    del engine
+                    return None, f"{UNSUPPORTED_LANGUAGE_PREFIX} '{language}': no compatible offline voice available"
+
+                engine.setProperty("voice", selected_voice)
                 
                 engine.setProperty("rate", 150)  # Moderate speech rate
                 engine.save_to_file(text, output_path)
@@ -266,15 +271,93 @@ class VaaniVoiceEngine:
                 # Clean up pyttsx3 engine object
                 del engine
                 
-                if os.path.exists(output_path) and os.path.getsize(output_path) > 0:
-                    return output_path, None
-                else:
-                    return None, "pyttsx3 generated empty audio file"
+                return _finalize_wav_output(output_path)
             except Exception as e:
                 logger.error(f"Tier 3 (pyttsx3) failed: {e}")
                 return None, f"All native TTS tiers failed. Final error: {e}"
 
         return None, "No native offline TTS engines available."
+
+    def get_available_languages(self) -> List[str]:
+        """Return deduplicated list of languages supported by currently usable providers."""
+        langs: List[str] = []
+
+        def _add(code: str):
+            norm = _normalize_lang_code(code)
+            if norm and norm not in langs:
+                langs.append(norm)
+
+        if self.xtts_model is not None:
+            xtts_langs = getattr(self.xtts_model, "languages", None) or []
+            for code in xtts_langs:
+                _add(code)
+
+        if self.kokoro is not None:
+            for code in ("en", "es", "fr", "ja"):
+                _add(code)
+
+        for code in self.vits_models.keys():
+            _add(code)
+
+        if PYTTSX3_AVAILABLE:
+            try:
+                engine = pyttsx3.init()
+                for voice in engine.getProperty("voices") or []:
+                    for raw_lang in getattr(voice, "languages", []) or []:
+                        _add(raw_lang)
+                del engine
+            except Exception as e:
+                logger.warning(f"Failed to inspect pyttsx3 voices for languages: {e}")
+
+        return langs
+
+
+def _normalize_lang_code(raw: str) -> str:
+    """Normalize a language tag (e.g. 'en-US', 'en_GB') to its primary ISO code."""
+    if not raw or not isinstance(raw, str):
+        return ""
+    cleaned = raw.strip().lower().replace("_", "-")
+    return cleaned.split("-", 1)[0]
+
+
+def _voice_matches_language(voice_langs, target_lang: str) -> bool:
+    """Return True if any voice language normalizes to target_lang."""
+    if not target_lang or not voice_langs:
+        return False
+    return any(_normalize_lang_code(l) == target_lang for l in voice_langs)
+
+
+def _validate_wav(filepath: str) -> Tuple[bool, str]:
+    """Verify that filepath is a readable WAV with nonzero frames and sample rate."""
+    if not filepath or not os.path.exists(filepath):
+        return False, "Generated audio file does not exist"
+    try:
+        with wave.open(filepath, "rb") as wf:
+            frames = wf.getnframes()
+            sample_rate = wf.getframerate()
+            if frames <= 0:
+                return False, "Generated WAV has zero audio frames"
+            if sample_rate <= 0:
+                return False, "Generated WAV has invalid sample rate"
+            data = wf.readframes(frames)
+            if not data:
+                return False, "Generated WAV frame data is empty"
+        return True, ""
+    except (wave.Error, EOFError, OSError) as e:
+        return False, f"Generated WAV is unreadable or malformed: {e}"
+
+
+def _finalize_wav_output(output_path: str) -> Tuple[Optional[str], Optional[str]]:
+    """Validate generated WAV; remove invalid file and return (None, error) on failure."""
+    is_valid, val_err = _validate_wav(output_path)
+    if is_valid:
+        return output_path, None
+    if output_path and os.path.exists(output_path):
+        try:
+            os.remove(output_path)
+        except OSError:
+            pass
+    return None, val_err
 
 
 # Singleton instance
