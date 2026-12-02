@@ -26,7 +26,7 @@ COPY sdk /build/sdk
 
 # Install dependencies into virtual environment
 RUN pip install --no-cache-dir -r /build/tts_requirements.txt \
-    && pip install --no-cache-dir kokoro-onnx soundfile httpx \
+    && pip install --no-cache-dir kokoro-onnx soundfile httpx pyttsx3 \
     && pip install --no-cache-dir /build/sdk
 
 # Prune build caches & unnecessary files from venv

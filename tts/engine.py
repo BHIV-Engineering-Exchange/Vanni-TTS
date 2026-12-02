@@ -16,6 +16,7 @@ import soundfile as sf
 from typing import Tuple, Optional, List
 
 UNSUPPORTED_LANGUAGE_PREFIX = "Unsupported language"
+NO_ENGINE_PREFIX = "No native offline TTS engines available"
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -276,7 +277,7 @@ class VaaniVoiceEngine:
                 logger.error(f"Tier 3 (pyttsx3) failed: {e}")
                 return None, f"All native TTS tiers failed. Final error: {e}"
 
-        return None, "No native offline TTS engines available."
+        return None, f"{NO_ENGINE_PREFIX}."
 
     def get_available_languages(self) -> List[str]:
         """Return deduplicated list of languages supported by currently usable providers."""

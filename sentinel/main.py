@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 # Ensure sibling packages can be imported
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from tts.engine import get_engine, generate_voice, UNSUPPORTED_LANGUAGE_PREFIX
+from tts.engine import get_engine, generate_voice, UNSUPPORTED_LANGUAGE_PREFIX, NO_ENGINE_PREFIX, PYTTSX3_AVAILABLE
 from sentinel.cache import VaaniCache
 
 # Initialize persistent cache
@@ -96,20 +96,25 @@ async def health():
     engine = get_engine()
     xtts_loaded = engine.xtts_model is not None
     kokoro_loaded = engine.kokoro is not None
-    
+    available_languages = engine.get_available_languages()
+    pyttsx3_operational = bool(PYTTSX3_AVAILABLE and available_languages)
+    operational = xtts_loaded or kokoro_loaded or pyttsx3_operational
+
     device_name = "cpu"
     if torch.cuda.is_available():
         device_name = torch.cuda.get_device_name(0)
-        
+
     return {
-        "status": "healthy" if (xtts_loaded or kokoro_loaded) else "degraded",
+        "status": "healthy" if operational else "degraded",
         "device": "cuda" if torch.cuda.is_available() else "cpu",
         "device_name": device_name,
         "model_loaded": xtts_loaded or kokoro_loaded,
+        "operational": operational,
+        "available_languages": available_languages,
         "engines": {
             "xtts_v2": xtts_loaded,
             "kokoro_onnx": kokoro_loaded,
-            "pyttsx3": True  # Always fallback
+            "pyttsx3": PYTTSX3_AVAILABLE
         }
     }
 
@@ -159,6 +164,11 @@ async def tts_synthesize(request: TTSRequest):
         
         if error or not output_path:
             logger.error(f"TTS Synthesis failed: {error}")
+            if error and error.startswith(NO_ENGINE_PREFIX):
+                raise HTTPException(
+                    status_code=503,
+                    detail=error
+                )
             if error and error.startswith(UNSUPPORTED_LANGUAGE_PREFIX):
                 raise HTTPException(
                     status_code=422,
