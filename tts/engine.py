@@ -17,6 +17,7 @@ from typing import Tuple, Optional, List
 
 UNSUPPORTED_LANGUAGE_PREFIX = "Unsupported language"
 NO_ENGINE_PREFIX = "No native offline TTS engines available"
+PYTTSX3_VERIFIED_LANGUAGES = ("en",)
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -242,6 +243,9 @@ class VaaniVoiceEngine:
         # TIER 3: pyttsx3 (Standard system offline engine)
         # ──────────────────────────────────────────────────────────
         if PYTTSX3_AVAILABLE:
+            target_lang = _normalize_lang_code(lang)
+            if target_lang not in PYTTSX3_VERIFIED_LANGUAGES:
+                return None, f"{UNSUPPORTED_LANGUAGE_PREFIX} '{language}': no compatible verified offline voice available"
             try:
                 filename = f"sys_{uuid.uuid4()}.wav"
                 output_path = os.path.join(self.output_dir, filename)
@@ -251,7 +255,6 @@ class VaaniVoiceEngine:
                 engine = pyttsx3.init()
                 
                 # Attempt to configure language if supported
-                target_lang = _normalize_lang_code(lang)
                 voices = engine.getProperty("voices") or []
                 selected_voice = None
                 for voice in voices:
@@ -305,7 +308,8 @@ class VaaniVoiceEngine:
                 engine = pyttsx3.init()
                 for voice in engine.getProperty("voices") or []:
                     for raw_lang in getattr(voice, "languages", []) or []:
-                        _add(raw_lang)
+                        if _normalize_lang_code(raw_lang) in PYTTSX3_VERIFIED_LANGUAGES:
+                            _add(raw_lang)
                 del engine
             except Exception as e:
                 logger.warning(f"Failed to inspect pyttsx3 voices for languages: {e}")
@@ -343,6 +347,8 @@ def _validate_wav(filepath: str) -> Tuple[bool, str]:
             data = wf.readframes(frames)
             if not data:
                 return False, "Generated WAV frame data is empty"
+            if not any(data):
+                return False, "Generated WAV contains only silent (all-zero) audio"
         return True, ""
     except (wave.Error, EOFError, OSError) as e:
         return False, f"Generated WAV is unreadable or malformed: {e}"

@@ -41,7 +41,7 @@ def _is_valid_wav(filepath: str) -> bool:
             if frames <= 0 or sample_rate <= 0:
                 return False
             data = wf.readframes(frames)
-            if not data:
+            if not data or not any(data):
                 return False
         return True
     except (wave.Error, EOFError, OSError):
